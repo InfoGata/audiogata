@@ -25,6 +25,13 @@ export const defaultPlugins: PluginDescription[] = [
     url: "https://cdn.jsdelivr.net/gh/InfoGata/spotify-audiogata@latest/manifest.json",
   },
   {
+    id: "Hbd-lI8dCRWrpOVWVb-Id",
+    alias: "apple-music",
+    name: "Plugin for Apple Music",
+    description: "Play music from Apple Music. Requires an Apple Music subscription",
+    url: "https://cdn.jsdelivr.net/gh/InfoGata/applemusic-audiogata@latest/manifest.json",
+  },
+  {
     id: "05KGl-ijn6XN-NMCaqy-x",
     alias: "google-drive",
     name: "Google Drive Sync",
