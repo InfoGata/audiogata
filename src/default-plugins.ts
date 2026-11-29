@@ -21,7 +21,7 @@ export const defaultPlugins: PluginDescription[] = [
     id: "uIAyZ62xBHMEY3cwti8AN",
     alias: "spotify",
     name: "Plugin for Spotify",
-    description: "Play music from Spotify. Requires Spotify login.",
+    description: "Play music from Spotify. Requires Spotify Premium and a free Spotify developer app (about 2 minutes to set up)",
     url: "https://cdn.jsdelivr.net/gh/InfoGata/spotify-audiogata@latest/manifest.json",
   },
   {
