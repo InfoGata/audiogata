@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { nanoid } from "@reduxjs/toolkit";
 import { PluginFrame, PluginInterface } from "plugin-frame";
 import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import semverGt from "semver/functions/gt";
 import semverValid from "semver/functions/parse";
@@ -238,6 +239,49 @@ export const PluginsProvider: React.FC<React.PropsWithChildren> = (props) => {
   const [pluginFrames, setPluginFrames] = React.useState<
     PluginFrameContainer[]
   >([]);
+
+  // Replacing a plugin's frame (an update) destroys the old one, and a request
+  // still waiting on it never settles: a page that loaded while the plugin
+  // auto-updated would wait forever. So whenever a plugin's frame changes, its
+  // queries still in flight are cancelled and fetched again from the new frame.
+  // Settled ones are left alone: their data is fine, and refetching could be
+  // costly (a whole publication, in ReaderGata).
+  //
+  // Cancelling first matters: refetching alone doesn't restart a query that is
+  // still on its first fetch, it keeps waiting on the same promise. And this
+  // runs as an effect, after the pages have re-rendered, so the queries'
+  // functions already reach the new frame. A query belongs to a plugin when
+  // its key holds the plugin's id. The same code is in VideoGata and ReaderGata;
+  // keep them in step.
+  const queryClient = useQueryClient();
+  const previousFrames = React.useRef(new Map<string, PluginFrameContainer>());
+  React.useEffect(() => {
+    const previous = previousFrames.current;
+    const replaced = pluginFrames
+      .filter((p) => p.id && previous.has(p.id) && previous.get(p.id) !== p)
+      .map((p) => p.id);
+    previousFrames.current = new Map(
+      pluginFrames.filter((p) => p.id).map((p) => [p.id as string, p])
+    );
+    if (replaced.length === 0) return;
+
+    const stranded = queryClient
+      .getQueryCache()
+      .findAll({
+        predicate: (query) =>
+          query.state.fetchStatus === "fetching" &&
+          query.queryKey.some((part) => replaced.includes(part as string)),
+      });
+    if (stranded.length === 0) return;
+
+    Promise.all(stranded.map((query) => query.cancel({ revert: true }))).then(
+      () =>
+        queryClient.invalidateQueries({
+          predicate: (query) => stranded.includes(query),
+        })
+    );
+  }, [pluginFrames, queryClient]);
+
   const pluginFramesRef = React.useRef<PluginFrameContainer[]>([]);
   const [aliasesLoaded, setAliasesLoaded] = React.useState(false);
   // Not state: a plugin's UI messages can arrive several in one tick, and
