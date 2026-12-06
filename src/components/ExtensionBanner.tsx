@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { useExtension } from "@/hooks/useExtension";
+import { getExtensionInstallUrl } from "@/utils";
 import { Capacitor } from "@capacitor/core";
 import isElectron from "is-electron";
 
@@ -41,7 +42,7 @@ export const ExtensionBanner: React.FC = () => {
           size="sm"
         >
           <a
-            href="https://github.com/InfoGata/infogata-extension"
+            href={getExtensionInstallUrl()}
             target="_blank"
             rel="noopener noreferrer"
           >
