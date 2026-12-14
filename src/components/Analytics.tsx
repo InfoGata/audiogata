@@ -4,16 +4,16 @@ import posthog from "posthog-js";
 import React from "react";
 
 /**
- * Starts PostHog when, and only when, the user's analytics preference allows
- * it, and stops sending the moment it doesn't.
+ * Starts PostHog when, and only when, the user has opted in to analytics, and
+ * stops sending the moment they opt out.
  *
  * PostHog's own opt_in_capturing/opt_out_capturing and respect_dnt can't be
  * used for this: with cookieless_mode "always" the SDK ignores all three ("Consent
  * opt in/out is not valid with cookieless_mode="always" and will be ignored").
  * So the choice is enforced here instead, in two places:
  *
- * - A user who has turned analytics off, or whose browser sends Do Not Track,
- *   never has PostHog initialised, so it makes no requests at all.
+ * - A user who hasn't opted in, or whose browser sends Do Not Track, never
+ *   has PostHog initialised, so it makes no requests at all.
  * - Turning it off after PostHog has started can't un-initialise it, so every
  *   event also passes through before_send, which drops it unless capturing is
  *   still allowed at that moment. Exceptions and pageviews go through the same
@@ -23,10 +23,10 @@ import React from "react";
  * remembered choice rather than the default.
  */
 const Analytics: React.FC = () => {
-  const disableAnalytics = useAppSelector(
-    (state) => state.settings.disableAnalytics
+  const shareAnalytics = useAppSelector(
+    (state) => state.settings.shareAnalytics
   );
-  const allowed = shouldCapture(disableAnalytics, doNotTrackEnabled());
+  const allowed = shouldCapture(shareAnalytics, doNotTrackEnabled());
 
   // Read by before_send, which PostHog calls outside React.
   const allowedRef = React.useRef(allowed);

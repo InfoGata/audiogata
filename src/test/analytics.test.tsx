@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 
 const posthogMock = vi.hoisted(() => ({
@@ -15,10 +15,22 @@ vi.mock("posthog-js", () => ({ default: posthogMock }));
 // the suite would pass or fail depending on whether the machine has a .env.
 vi.hoisted(() => vi.stubEnv("VITE_PUBLIC_POSTHOG_KEY", "phc_test"));
 
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+}));
+
 import Analytics from "@/components/Analytics";
-import { doNotTrackEnabled, shouldCapture } from "@/lib/analytics";
+import AnalyticsPrompt from "@/components/AnalyticsPrompt";
+import {
+  doNotTrackEnabled,
+  shouldAskForAnalytics,
+  shouldCapture,
+} from "@/lib/analytics";
 import store from "@/store/store";
-import { setDisableAnalytics } from "@/store/reducers/settingsReducer";
+import settingsReducer, {
+  setShareAnalytics,
+} from "@/store/reducers/settingsReducer";
+import { configureStore } from "@reduxjs/toolkit";
 
 type InitOptions = {
   before_send: (event: { event: string } | null) => unknown;
@@ -41,7 +53,7 @@ beforeEach(() => {
     posthogMock.__loaded = true;
   });
   setDnt(null);
-  store.dispatch(setDisableAnalytics(false));
+  store.dispatch(setShareAnalytics(true));
 });
 
 afterEach(() => {
@@ -50,18 +62,33 @@ afterEach(() => {
 });
 
 describe("shouldCapture", () => {
-  it("captures unless the user turned it off", () => {
-    expect(shouldCapture(false, false)).toBe(true);
-    expect(shouldCapture(true, false)).toBe(false);
-  });
-
-  it("treats settings saved before the option existed as not disabled", () => {
-    expect(shouldCapture(undefined, false)).toBe(true);
+  it("captures only after an explicit yes", () => {
+    expect(shouldCapture(true, false)).toBe(true);
+    expect(shouldCapture(false, false)).toBe(false);
+    expect(shouldCapture(undefined, false)).toBe(false);
   });
 
   it("lets Do Not Track veto capturing but never enable it", () => {
-    expect(shouldCapture(false, true)).toBe(false);
     expect(shouldCapture(true, true)).toBe(false);
+    expect(shouldCapture(false, true)).toBe(false);
+  });
+});
+
+describe("shouldAskForAnalytics", () => {
+  it("asks only someone who has never answered", () => {
+    expect(shouldAskForAnalytics({}, false)).toBe(true);
+    expect(shouldAskForAnalytics({ shareAnalytics: true }, false)).toBe(false);
+    expect(shouldAskForAnalytics({ shareAnalytics: false }, false)).toBe(false);
+  });
+
+  it("respects an opt-out from when analytics was on by default", () => {
+    expect(shouldAskForAnalytics({ disableAnalytics: true }, false)).toBe(false);
+    // Off and back on again under the old default isn't consent.
+    expect(shouldAskForAnalytics({ disableAnalytics: false }, false)).toBe(true);
+  });
+
+  it("doesn't ask under Do Not Track", () => {
+    expect(shouldAskForAnalytics({}, true)).toBe(false);
   });
 });
 
@@ -83,7 +110,7 @@ describe("doNotTrackEnabled", () => {
 });
 
 describe("Analytics", () => {
-  it("starts PostHog when capturing is allowed", () => {
+  it("starts PostHog once the user has opted in", () => {
     renderAnalytics();
 
     expect(posthogMock.init).toHaveBeenCalledTimes(1);
@@ -92,7 +119,7 @@ describe("Analytics", () => {
   it("never starts PostHog for a user who turned analytics off", () => {
     // Not started and then silenced: an uninitialised client makes no
     // requests at all.
-    store.dispatch(setDisableAnalytics(true));
+    store.dispatch(setShareAnalytics(false));
     renderAnalytics();
 
     expect(posthogMock.init).not.toHaveBeenCalled();
@@ -115,20 +142,55 @@ describe("Analytics", () => {
     expect(options.before_send(event)).toBe(event);
 
     act(() => {
-      store.dispatch(setDisableAnalytics(true));
+      store.dispatch(setShareAnalytics(false));
     });
 
     expect(options.before_send(event)).toBeNull();
   });
 
-  it("starts PostHog if analytics is turned back on", () => {
-    store.dispatch(setDisableAnalytics(true));
+  it("starts PostHog if the user opts in mid-session", () => {
+    store.dispatch(setShareAnalytics(false));
     renderAnalytics();
 
     act(() => {
-      store.dispatch(setDisableAnalytics(false));
+      store.dispatch(setShareAnalytics(true));
     });
 
     expect(posthogMock.init).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AnalyticsPrompt", () => {
+  // A store of its own: the shared one has always been given an answer.
+  const renderPrompt = () => {
+    const fresh = configureStore({ reducer: { settings: settingsReducer } });
+    render(
+      <Provider store={fresh}>
+        <Analytics />
+        <AnalyticsPrompt />
+      </Provider>
+    );
+    return fresh;
+  };
+
+  it("captures nothing until it is accepted", () => {
+    const fresh = renderPrompt();
+    expect(posthogMock.init).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole("button")[1]);
+
+    expect(fresh.getState().settings.shareAnalytics).toBe(true);
+    expect(posthogMock.init).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("remembers a no and goes away", () => {
+    const fresh = renderPrompt();
+
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    expect(fresh.getState().settings.shareAnalytics).toBe(false);
+    expect(posthogMock.init).not.toHaveBeenCalled();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });

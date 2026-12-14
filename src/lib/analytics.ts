@@ -16,9 +16,8 @@ export const doNotTrackEnabled = (): boolean => {
 };
 
 /**
- * The user's choice, with Do Not Track able to veto it but never to enable
- * it. `disableAnalytics` is optional because settings persisted before it
- * existed don't carry it, and those users never turned anything off.
+ * Analytics is opt-in: only an explicit yes captures anything, and Do Not
+ * Track can veto that yes. Never having answered is a no.
  *
  * Deliberately says nothing about whether a key is configured: without one
  * PostHog is never initialised, so there is nothing to capture through, and
@@ -26,6 +25,19 @@ export const doNotTrackEnabled = (): boolean => {
  * .env than on one without.
  */
 export const shouldCapture = (
-  disableAnalytics: boolean | undefined,
+  shareAnalytics: boolean | undefined,
   doNotTrack: boolean
-): boolean => !disableAnalytics && !doNotTrack;
+): boolean => shareAnalytics === true && !doNotTrack;
+
+/**
+ * Whether to ask. Only someone who has never answered is asked, which leaves
+ * out anyone who turned analytics off back when it was on by default, and
+ * anyone whose browser has already answered for them.
+ */
+export const shouldAskForAnalytics = (
+  settings: { shareAnalytics?: boolean; disableAnalytics?: boolean },
+  doNotTrack: boolean
+): boolean =>
+  settings.shareAnalytics === undefined &&
+  !settings.disableAnalytics &&
+  !doNotTrack;

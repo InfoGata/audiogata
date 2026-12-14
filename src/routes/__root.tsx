@@ -1,3 +1,4 @@
+import AnalyticsPrompt from "@/components/AnalyticsPrompt";
 import AudioComponent from "@/components/AudioComponent";
 import { Toaster } from "@/components/ui/sonner";
 import useOffline from "@/hooks/useOffline";
@@ -18,6 +19,7 @@ export const Root: React.FC = () => {
       <TopBar />
       <SideBar />
       <main className="px-2 flex-1 overflow-auto pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[calc(5rem+env(safe-area-inset-top))]">
+        <AnalyticsPrompt />
         <Outlet />
       </main>
       <PlayerBar />

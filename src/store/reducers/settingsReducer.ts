@@ -9,8 +9,13 @@ interface SettingsState {
   disableAutoUpdatePlugins?: boolean;
   lyricsPluginId?: string;
   pluginsPreinstalled?: boolean;
-  // Optional, like the settings above, so state persisted before it existed
-  // reads as "not disabled". See lib/analytics.
+  /** Analytics is opt-in: undefined means never asked. See lib/analytics. */
+  shareAnalytics?: boolean;
+  /**
+   * No longer written. Analytics used to be on unless this was true, and
+   * persisted state still carries it: true is a "no" that shouldn't be asked
+   * again, but false was never a "yes".
+   */
   disableAnalytics?: boolean;
   cloudSync?: CloudSyncSettings;
 }
@@ -78,8 +83,8 @@ const settingsSlice = createSlice({
     setPluginsPreInstalled: (state) => {
       return { ...state, pluginsPreinstalled: true };
     },
-    setDisableAnalytics: (state, action: PayloadAction<boolean>) => {
-      return { ...state, disableAnalytics: action.payload };
+    setShareAnalytics: (state, action: PayloadAction<boolean>) => {
+      return { ...state, shareAnalytics: action.payload };
     },
     updateCloudSync: (
       state,
@@ -106,7 +111,7 @@ export const {
   toggleDisableAutoUpdatePlugins,
   setLyricsPluginId,
   setPluginsPreInstalled,
-  setDisableAnalytics,
+  setShareAnalytics,
   updateCloudSync,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

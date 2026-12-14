@@ -34,22 +34,23 @@ const Privacy: React.FC = () => {
           <h2 className="text-2xl font-semibold">Analytics</h2>
         </div>
         <p className="text-sm text-muted-foreground">
-          We use analytics to monitor and analyze web traffic and user behavior
-          to improve the application experience.
+          With your permission, we use analytics to see which parts of the app
+          get used and what breaks, so we can improve it.
         </p>
 
         <div className="rounded-lg border bg-muted/50 p-4 space-y-2">
-          <p className="text-sm font-medium">You can turn this off</p>
+          <p className="text-sm font-medium">Only if you opt in</p>
           <p className="text-sm text-muted-foreground">
-            Analytics is on by default and can be switched off in{" "}
+            Analytics is off unless you agree to it. AudioGata asks once, and
+            you can change your answer at any time in{" "}
             <Link to="/settings" className="text-primary hover:underline">
               Settings
             </Link>
-            . Once it is off, the analytics library is not started at all on
-            later visits. If your browser sends Do Not Track, nothing is
-            collected either way, whatever that setting says. A build with no
-            analytics key configured, such as a self-hosted one, loads no
-            analytics at all.
+            . Until you agree, the analytics library is not started at all. If
+            your browser sends Do Not Track, you aren&apos;t asked and nothing
+            is collected, whatever that setting says. A build with no analytics
+            key configured, such as a self-hosted one, never collects
+            analytics.
           </p>
         </div>
 
@@ -69,7 +70,7 @@ const Privacy: React.FC = () => {
                 Data Collected
               </span>
               <span className="text-sm text-muted-foreground">
-                Usage Data (collected anonymously without cookies)
+                Usage and error data (collected anonymously without cookies)
               </span>
             </div>
 
