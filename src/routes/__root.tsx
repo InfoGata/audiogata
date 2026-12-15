@@ -18,7 +18,9 @@ export const Root: React.FC = () => {
       <Toaster closeButton />
       <TopBar />
       <SideBar />
-      <main className="px-2 flex-1 overflow-auto pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[calc(5rem+env(safe-area-inset-top))]">
+      {/* The bottom padding is the player bar's measured height (see
+          PlayerBar), so the end of a page isn't hidden behind it. */}
+      <main className="px-2 flex-1 overflow-auto pb-[calc(var(--player-bar-height,calc(8rem+env(safe-area-inset-bottom)))+1rem)] pt-[calc(5rem+env(safe-area-inset-top))]">
         <AnalyticsPrompt />
         <Outlet />
       </main>
