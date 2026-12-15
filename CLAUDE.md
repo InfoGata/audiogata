@@ -134,45 +134,58 @@ shows the build, and tapping it copies the build, platform and user agent.
 
 ### OTA Updates (native app)
 
-`@capgo/capacitor-updater`, self-hosted, with `autoUpdate: false` and stats
-off, so nothing goes to Capgo. `npm run ota:publish` (`scripts/ota-publish.ts`)
-runs the full `npm run build` (po-minter included), zips `dist`, and attaches
-the zip plus `ota.json` to GitHub release `v<version>`. `src/lib/ota-update.ts`
-reads `releases/latest/download/ota.json`.
+`@capawesome/capacitor-live-update`, self-hosted: no `appId` and
+`autoUpdateStrategy: "none"`, so nothing goes to Capawesome Cloud. `npm run
+ota:publish` (`scripts/ota-publish.ts`) runs the full `npm run build`
+(po-minter included), zips `dist`, and attaches the zip plus `ota.json` to
+GitHub release `v<version>`. `src/lib/ota-update.ts` reads
+`releases/latest/download/ota.json`.
+- **Opt-in** (`settings.otaUpdates`, off by default): F-Droid requires it for
+  updates that bypass its checks. While it is off the app never contacts GitHub
+  for an update, and goes back to the binary's own bundle at the next start. So
+  an OTA is not a way to reach every user; a fix for everyone needs a new
+  binary.
+- The Android build has to stay free of Google Play Services, Play Core and the
+  google-services Gradle plugin, which F-Droid rejects. Check the dependencies
+  of any native plugin before adding or upgrading it. (Capgo's updater was
+  replaced for this reason.)
 - A bundle is only installed on a binary with the same **native fingerprint**
   (`native-fingerprint.ts`): a hash of the Java/Swift, the gradle files,
   `capacitor.config.ts`, `ota-public-key.pem`, installed native plugin
   versions (Cordova plugins included, with the commit for a git dependency),
   and `src/po-minter/` plus `vite.po-minter.config.ts` and `bgutils-js`.
   po-minter is there because `PoTokenMinterPlugin` (Java and Swift) reads
-  `public/po-minter.js` from the binary's own assets, not from the bundle
-  Capgo is running, so an OTA can't change it. The binary gets the hash
-  through the CapacitorUpdater `version` (`<version>+native.<hash>`), and the
-  bundle through `__NATIVE_FINGERPRINT__`. Changing any hashed file means the
-  next release needs a store build. Don't add `cap sync`-generated files
+  `public/po-minter.js` from the binary's own assets, not from the downloaded
+  bundle, so an OTA can't change it. The binary gets the hash through
+  LiveUpdate's `defaultChannel` (`native-<hash>`, read with `getChannel()`), and
+  the bundle through `__NATIVE_FINGERPRINT__`. Changing any hashed file means
+  the next release needs a new binary. Don't add `cap sync`-generated files
   (`capacitor.settings.gradle`, `capacitor.build.gradle`, `Package.swift`,
   `capacitor-cordova-*-plugins`, copied web assets) to the hash: sync writes
   them after it reads the config, so the binary would get a stale fingerprint.
 - capacitor.config.ts is transpiled to CommonJS by the Capacitor CLI, so it and
   `native-fingerprint.ts` can't use `import.meta`; paths come from
   `process.cwd()`.
-- `notifyAppReady` runs from `components/OtaUpdates.tsx` after the first
-  commit. A bundle that doesn't reach it within 10s is rolled back and kept
-  as `error` (`autoDeleteFailed: false`), so it is never downloaded again.
+- `ready()` runs from `components/OtaUpdates.tsx` after the first commit,
+  whatever the setting says. A downloaded bundle that doesn't reach it within
+  10s is rolled back to the binary's own bundle and blocked
+  (`autoBlockRolledBackBundles`), so it is never downloaded again.
+- A downloaded bundle starts at the next app start. Capacitor itself goes back
+  to the binary's bundle when the app's version changes.
 - One OTA per version: the app only installs versions newer than the one it
   is running.
-- **Signed**: `capacitor.config.ts` embeds `ota-public-key.pem` as Capgo's
-  `publicKey`, and Capgo refuses any bundle without a session key and checksum
-  made by the private key (`scripts/ota-crypto.ts`, the "encryption v2"
-  format). The private key is outside the repo (`scripts/ota-paths.ts`,
-  `OTA_PRIVATE_KEY_PATH`). The signature doesn't cover the version label in
-  `ota.json`, so downloads are labelled `<version>+native.<fingerprint>` and a
-  running bundle whose label doesn't match its own `__APP_VERSION__` and
-  fingerprint marks itself failed and resets.
+- **Signed**: `capacitor.config.ts` embeds `ota-public-key.pem` as the plugin's
+  `publicKey`, and the plugin refuses any zip without a SHA256withRSA signature
+  by the private key (`scripts/ota-crypto.ts`). The file has to be SPKI
+  (`BEGIN PUBLIC KEY`), the only form the plugin parses. The private key is
+  outside the repo (`scripts/ota-paths.ts`, `OTA_PRIVATE_KEY_PATH`). The
+  signature doesn't cover the version label in `ota.json`, so a bundle's id is
+  `<version>-<fingerprint>` and a running bundle whose id doesn't match its own
+  `__APP_VERSION__` and the binary's fingerprint rejects itself and resets.
 - **Service worker**: web and Electron only. `useUpdateServiceWorker` is a
   no-op in the native app, and `lib/service-worker.ts` unregisters any worker
   an older install left there and deletes its `workbox-*` caches; otherwise it
-  would keep serving the old precached bundle after Capgo swaps the files at
+  would keep serving the old precached bundle after an OTA swaps the files at
   the same origin. `injectRegister: false` in `vite.config.ts` keeps the
   plugin from injecting a registerSW script of its own.
 - No `server.androidScheme` in `capacitor.config.ts`, so Android uses

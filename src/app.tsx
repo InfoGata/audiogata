@@ -38,12 +38,12 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     {/* Outermost on purpose: everything below can throw during first render,
         and the router's error component only covers routes. */}
     <AppErrorBoundary>
-      <OtaUpdates />
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          {/* Inside PersistGate so it acts on the remembered preference
+          {/* Inside PersistGate so they act on the remembered preferences
               rather than the default. */}
           <Analytics />
+          <OtaUpdates />
           <ThemeProvider defaultTheme="dark">
             <ExtensionProvider>
               <IconContext.Provider value={{ className: "size-5" }}>

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import AnalyticsSetting from "@/components/Settings/AnalyticsSetting";
 import CloudSyncSettings from "@/components/Settings/CloudSyncSettings";
 import DisableAutoUpdateSetting from "@/components/Settings/DisableAutoUpdateSettings";
+import OtaUpdatesSetting from "@/components/Settings/OtaUpdatesSetting";
 import PlayCurrentTrackStartup from "@/components/Settings/PlayCurrentTrackStartup";
 import SelectLyricsPlugin from "@/components/Settings/SelectLyricsPlugin";
 import ShowForwardAndRewind from "@/components/Settings/ShowForwardAndRewind";
@@ -20,6 +21,7 @@ const Settings: React.FC = () => {
       <SelectLyricsPlugin />
       <ThemeChangeSetting />
       <AnalyticsSetting />
+      <OtaUpdatesSetting />
     </div>
   );
 };

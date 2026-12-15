@@ -13,7 +13,9 @@ npm run dev
 
 ## Over-the-air updates
 
-The Android and iOS apps can update their web code without a store release:
+The Android and iOS apps can update their web code without a store release, for
+users who turn on "Get updates directly from GitHub" in Settings. It is off by
+default, because these updates skip the checks made by stores such as F-Droid.
 
 ```sh
 npm version patch      # each update needs a new version
@@ -22,8 +24,8 @@ npm run ota:publish    # builds, then attaches the bundle to GitHub release v<ve
 ```
 
 The app checks the latest release's `ota.json` on launch, downloads the
-bundle, and switches to it the next time it goes to the background. A bundle
-that fails to start is rolled back automatically. `-- --dry-run` builds and
+bundle, and switches to it the next time it starts. A bundle that fails to
+start is rolled back automatically. `-- --dry-run` builds and
 zips into `ota-out/` without uploading.
 
 Bundles are signed, and the app installs nothing else. `npm run ota:keygen`

@@ -11,8 +11,8 @@ import { join, relative } from "node:path";
  * An OTA bundle only replaces the web code, so it is safe to run only on a
  * binary built from the same native code. If a bundle calls a method that
  * PoTokenMinterPlugin gained after the user installed the app, that call
- * fails. Both sides carry this hash: the binary through the CapacitorUpdater
- * `version` in capacitor.config.ts, and the bundle through
+ * fails. Both sides carry this hash: the binary through the LiveUpdate
+ * `defaultChannel` in capacitor.config.ts, and the bundle through
  * `__NATIVE_FINGERPRINT__`. src/lib/ota-update.ts only installs a bundle whose
  * hash matches the binary's.
  *
@@ -38,7 +38,7 @@ const NATIVE_DIRS = [
   // in dist like any other file, but PoTokenMinterPlugin (Java and Swift)
   // reads it from the binary's own copy of the web assets
   // (`public/po-minter.js` in the APK assets and the iOS app bundle), never
-  // from the bundle Capgo is running. An OTA can't change what the minter
+  // from the downloaded bundle. An OTA can't change what the minter
   // page runs, so it belongs to the native side. The whole directory, so a
   // new local import of page.ts is covered; native.ts and providers.ts are
   // also the JS half of the plugin's interface.

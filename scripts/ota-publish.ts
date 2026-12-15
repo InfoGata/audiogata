@@ -4,8 +4,9 @@
  *   npm run ota:publish            build, zip, attach to release v<version>
  *   npm run ota:publish -- --dry-run   build and zip only, upload nothing
  *
- * Every app built with the same native code (native-fingerprint.ts) picks it
- * up on its next launch, so this is a release, not a preview. The version is
+ * Every app built with the same native code (native-fingerprint.ts) whose user
+ * turned these updates on picks it up on its next launch, so this is a release,
+ * not a preview. The version is
  * package.json's, so bump it first (`npm version patch`). The app only
  * installs bundles newer than the one it is running, and each version can be
  * published only once: a device already on 0.1.3 never downloads a second
@@ -103,31 +104,27 @@ execFileSync("npm", ["run", "build"], { stdio: "inherit" });
 const fingerprint = nativeFingerprint();
 const commit = run("git", ["describe", "--always", "--dirty", "--abbrev=8"]);
 const zipName = `audiogata-web-${version}.zip`;
-const plainZipPath = join(OUT_DIR, "plain.zip");
 const zipPath = join(OUT_DIR, zipName);
 
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 // From inside dist so index.html is at the root of the zip, which is where
-// Capgo looks for it. -X leaves out extra file attributes so the zip only
+// the plugin looks for it. -X leaves out extra file attributes so the zip only
 // depends on the files themselves.
-run("zip", ["-q", "-r", "-X", plainZipPath, "."], resolve("dist"));
+run("zip", ["-q", "-r", "-X", zipPath, "."], resolve("dist"));
 
-const plainZip = readFileSync(plainZipPath);
-const signed = signBundle(plainZip, privateKey);
-// What a device will do with it, using only the public key it has.
-if (!verifyBundle(signed, publicKey).equals(plainZip)) {
-  fail("the signed bundle didn't decrypt back to the original zip.");
+const zip = readFileSync(zipPath);
+const signature = signBundle(zip, privateKey);
+// The check a device will make, using only the public key it has.
+if (!verifyBundle(zip, signature, publicKey)) {
+  fail("the signature doesn't verify against the public key.");
 }
-writeFileSync(zipPath, signed.encrypted);
-rmSync(plainZipPath);
 const manifest = {
   version,
   commit,
   nativeFingerprint: fingerprint,
   url: `https://github.com/${REPO}/releases/download/${tag}/${zipName}`,
-  checksum: signed.checksum,
-  sessionKey: signed.sessionKey,
+  signature,
 };
 const manifestPath = join(OUT_DIR, "ota.json");
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

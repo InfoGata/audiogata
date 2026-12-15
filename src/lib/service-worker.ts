@@ -6,8 +6,8 @@ import { Capacitor } from "@capacitor/core";
  * which does nothing in the native app.
  *
  * The native app already loads everything from the device, so a worker adds
- * nothing there. It also gets in the way of over-the-air updates: Capgo swaps
- * the bundle while the origin stays the same, and a worker would keep
+ * nothing there. It also gets in the way of over-the-air updates: the updater
+ * swaps the bundle while the origin stays the same, and a worker would keep
  * answering from its precache of the old one. Installs from before this
  * change have a worker registered, so on native it is removed along with its
  * caches. Call once at startup.

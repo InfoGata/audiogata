@@ -17,6 +17,11 @@ interface SettingsState {
    * again, but false was never a "yes".
    */
   disableAnalytics?: boolean;
+  /**
+   * Over-the-air updates from GitHub in the native app. Opt-in: they bypass the
+   * store the app came from. See lib/ota-update.
+   */
+  otaUpdates?: boolean;
   cloudSync?: CloudSyncSettings;
 }
 
@@ -86,6 +91,9 @@ const settingsSlice = createSlice({
     setShareAnalytics: (state, action: PayloadAction<boolean>) => {
       return { ...state, shareAnalytics: action.payload };
     },
+    setOtaUpdates: (state, action: PayloadAction<boolean>) => {
+      return { ...state, otaUpdates: action.payload };
+    },
     updateCloudSync: (
       state,
       action: PayloadAction<Partial<CloudSyncSettings>>
@@ -112,6 +120,7 @@ export const {
   setLyricsPluginId,
   setPluginsPreInstalled,
   setShareAnalytics,
+  setOtaUpdates,
   updateCloudSync,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

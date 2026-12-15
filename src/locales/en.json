@@ -187,6 +187,8 @@
     "shareAnalyticsDescription": "Cookieless usage and error data that shows which parts of the app get used and what breaks. No account, no profile, nothing that identifies you.",
     "doNotTrackActive": "Your browser sends Do Not Track, so nothing is collected regardless of this setting.",
     "whatIsCollected": "What's collected",
+    "otaUpdates": "Get updates directly from GitHub",
+    "otaUpdatesDescription": "Checks AudioGata's GitHub releases each time the app starts and installs new versions on its own. These updates are signed by AudioGata, but they skip the checks made by the store you installed from, such as F-Droid. Turn this off to go back to the installed version the next time the app starts.",
     "cloudSync": "Cloud Sync",
     "cloudSyncDescription": "Keeps your playlists and favorites the same on every device, stored in your own cloud storage through a sync plugin.",
     "noSyncPlugins": "Install a sync plugin, such as Dropbox or Google Drive, to sync between devices:",
