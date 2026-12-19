@@ -250,6 +250,37 @@ edits on two devices merge instead of overwriting each other.
 - The automerge wasm is ~3.5MB, so the workbox precache limit in
   `vite.config.ts` must stay above it or the app won't open offline.
 
+### Assistant chat
+
+`src/lib/chat/`, `contexts/ChatContext.tsx`, `layouts/ChatMenu.tsx`; ported
+from ReaderGata's, so keep the shared parts (config, providers, engine,
+context) in step.
+
+- An LLM answers music questions from its own knowledge, and its tools act on
+  the library: `find_tracks` resolves a list of songs in one call through a
+  plugin's `onLookupTrack` (the top `onSearchTracks` result without it),
+  then `create_playlist` / `add_to_playlist` / `play_tracks` use what it
+  found. The plugin is the search bar's (`settings.currentPluginId`) unless
+  the model names one. Tracks are opaque to the model: it only sees short refs
+  (`refs.ts`). Each insertion gets a fresh track id, since playlists upsert by
+  id.
+- A follow-up like "make a playlist of those" works because the whole
+  conversation is resent each turn; a failed or stopped turn is left out.
+- Provider-agnostic through the Vercel AI SDK, with the user's own key
+  (`settings.chat`): Anthropic, OpenAI, Gemini, or any OpenAI-compatible
+  endpoint. The browser calls the provider directly; there is no backend.
+- Web search is the provider's own only (Gemini from 3.0), with a switch kept
+  per provider (`chat.nativeSearch`). It is off by default for Gemini
+  (`searchByDefault`): the free tier has no search quota for Gemini 3 and
+  refuses any request that includes the tool. There is no app-side search fallback, unlike ReaderGata.
+- `engine.ts` is the only module that imports `ai` / `@ai-sdk/*` (with
+  `tools.ts` and `providers.ts`, which only it imports), and `ChatContext`
+  loads it with a dynamic import. Importing the SDK anywhere else statically
+  puts ~1MB back into the app shell; `config.ts`, `refs.ts` and `markdown.ts`
+  exist so the UI can avoid it.
+- Providers get `window.CapacitorWebFetch` rather than the CapacitorHttp-
+  patched `fetch`, which buffers whole responses and would kill streaming.
+
 ### UI Framework
 
 - React with TypeScript

@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { FaGithub, FaHeart } from "react-icons/fa6";
 import { useAppDispatch } from "../store/hooks";
 import { toggleNavbar } from "../store/reducers/uiReducer";
+import ChatButton from "./ChatButton";
 import SearchBar from "./SearchBar";
 import { Link } from "@tanstack/react-router";
 
@@ -66,6 +67,9 @@ const TopBar: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
+        </div>
+        <div className="ml-auto pr-2">
+          <ChatButton />
         </div>
       </div>
     </div>

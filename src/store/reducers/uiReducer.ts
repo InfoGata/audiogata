@@ -3,11 +3,13 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 interface UiState {
   navbarOpen: boolean;
   trackLoading: boolean;
+  chatOpen: boolean;
 }
 
 const initialState: UiState = {
   navbarOpen: false,
   trackLoading: false,
+  chatOpen: false,
 };
 
 const uiSlice = createSlice({
@@ -23,6 +25,9 @@ const uiSlice = createSlice({
     setNavbarOpen: (state, action: PayloadAction<boolean>) => {
       state.navbarOpen = action.payload;
     },
+    setChatOpen: (state, action: PayloadAction<boolean>) => {
+      state.chatOpen = action.payload;
+    },
     setTrackLoading: (state, action: PayloadAction<boolean>) => {
       return {
         ...state,
@@ -32,5 +37,6 @@ const uiSlice = createSlice({
   },
 });
 
-export const { toggleNavbar, setTrackLoading, setNavbarOpen } = uiSlice.actions;
+export const { toggleNavbar, setTrackLoading, setNavbarOpen, setChatOpen } =
+  uiSlice.actions;
 export default uiSlice.reducer;

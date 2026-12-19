@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import AnalyticsSetting from "@/components/Settings/AnalyticsSetting";
+import ChatSetting from "@/components/Settings/ChatSetting";
 import CloudSyncSettings from "@/components/Settings/CloudSyncSettings";
 import DisableAutoUpdateSetting from "@/components/Settings/DisableAutoUpdateSettings";
 import OtaUpdatesSetting from "@/components/Settings/OtaUpdatesSetting";
@@ -22,6 +23,7 @@ const Settings: React.FC = () => {
       <ThemeChangeSetting />
       <AnalyticsSetting />
       <OtaUpdatesSetting />
+      <ChatSetting />
     </div>
   );
 };

@@ -1,5 +1,31 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
+export type ChatProviderKind =
+  | "anthropic"
+  | "openai"
+  | "google"
+  | "openai-compatible";
+
+export interface ChatSettings {
+  provider: ChatProviderKind;
+  /** Kept per provider so switching back and forth doesn't lose a key. */
+  apiKeys: Partial<Record<ChatProviderKind, string>>;
+  /** Overrides the provider's default model. */
+  model?: string;
+  /** Only used by openai-compatible endpoints. */
+  baseUrl?: string;
+  /**
+   * Whether to use each provider's own web search. Unset means the provider's
+   * default; see searchByDefault in lib/chat/config.
+   */
+  nativeSearch?: Partial<Record<ChatProviderKind, boolean>>;
+}
+
+const defaultChatSettings: ChatSettings = {
+  provider: "anthropic",
+  apiKeys: {},
+};
+
 interface SettingsState {
   playOnStartup: boolean;
   corsProxyUrl?: string;
@@ -23,6 +49,8 @@ interface SettingsState {
    */
   otaUpdates?: boolean;
   cloudSync?: CloudSyncSettings;
+  /** The chat assistant. Keys stay on this device. */
+  chat?: ChatSettings;
 }
 
 export interface CloudSyncSettings {
@@ -107,6 +135,60 @@ const settingsSlice = createSlice({
         },
       };
     },
+    setChatProvider: (state, action: PayloadAction<ChatProviderKind>) => {
+      const chat = state.chat ?? defaultChatSettings;
+      // A model id only means something to the provider it was typed for.
+      return {
+        ...state,
+        chat: { ...chat, provider: action.payload, model: undefined },
+      };
+    },
+    setChatApiKey: (
+      state,
+      action: PayloadAction<{ provider: ChatProviderKind; apiKey?: string }>
+    ) => {
+      const chat = state.chat ?? defaultChatSettings;
+      return {
+        ...state,
+        chat: {
+          ...chat,
+          apiKeys: {
+            ...chat.apiKeys,
+            [action.payload.provider]: action.payload.apiKey || undefined,
+          },
+        },
+      };
+    },
+    setChatModel: (state, action: PayloadAction<string | undefined>) => {
+      const chat = state.chat ?? defaultChatSettings;
+      return {
+        ...state,
+        chat: { ...chat, model: action.payload || undefined },
+      };
+    },
+    setChatBaseUrl: (state, action: PayloadAction<string | undefined>) => {
+      const chat = state.chat ?? defaultChatSettings;
+      return {
+        ...state,
+        chat: { ...chat, baseUrl: action.payload || undefined },
+      };
+    },
+    setChatNativeSearch: (
+      state,
+      action: PayloadAction<{ provider: ChatProviderKind; enabled: boolean }>
+    ) => {
+      const chat = state.chat ?? defaultChatSettings;
+      return {
+        ...state,
+        chat: {
+          ...chat,
+          nativeSearch: {
+            ...chat.nativeSearch,
+            [action.payload.provider]: action.payload.enabled,
+          },
+        },
+      };
+    },
   },
 });
 
@@ -122,5 +204,10 @@ export const {
   setShareAnalytics,
   setOtaUpdates,
   updateCloudSync,
+  setChatProvider,
+  setChatApiKey,
+  setChatModel,
+  setChatBaseUrl,
+  setChatNativeSearch,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;
